@@ -14,8 +14,8 @@ import java.util.*;
 public class Main extends Activity {
     String[] keys={"navidad","cristal","puntos","neon","sakura","orbita"};
     String[] titles={"Navidad","Liquid Glass","Puntos","Cyberpunk","Sakura","Órbita"};
-    String[] icons="phone message-circle camera globe mail music headphones images video map-pin shopping-bag gamepad-2 clock calendar-days settings calculator folder notebook-pen contact book-open sun cloud wallet radio compass scan-line send play heart tv mic search".split(" ");
-    String[] labels="Teléfono Chat Cámara Navegador Correo Música Audífonos Fotos Vídeo Mapas Tienda Juegos Reloj Calendario Ajustes Calculadora Archivos Notas Contactos Lectura Clima Nube Cartera Radio Brújula Escáner Enviar Reproducir Favoritos TV Micrófono Buscar".split(" ");
+
+
     int theme;
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
@@ -35,50 +35,6 @@ public class Main extends Activity {
             return BitmapFactory.decodeStream(in,null,o);
         }catch(IOException e){throw new IllegalStateException(e);}
     }
-    public void onCreate(Bundle state){
-        super.onCreate(state);theme=getPreferences(0).getInt("theme",0);render();
-    }
-    void render(){
-        String dir=keys[theme]+"/";
-        ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xff0c1321);
-        scroll.setOnApplyWindowInsetsListener((v,i)->{
-            v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;
-        });
-        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(16),dp(12),dp(16),dp(32));scroll.addView(page);
-        page.addView(text("THEMES   /   0"+(theme+1)+"   DE   06",12,0xff95eed4));
-        TextView heading=text(titles[theme],32,Color.WHITE);heading.setTypeface(Typeface.DEFAULT_BOLD);page.addView(heading);
-        HorizontalScrollView row=new HorizontalScrollView(this);
-        LinearLayout chips=new LinearLayout(this);row.addView(chips);page.addView(row);
-        for(int i=0;i<keys.length;i++){
-            final int j=i;TextView b=pill(titles[i],i==theme);
-            b.setOnClickListener(v->{theme=j;getPreferences(0).edit().putInt("theme",j).apply();render();});
-            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.rightMargin=dp(7);chips.addView(b,p);
-            if(i==theme)row.post(()->row.scrollTo(Math.max(0,b.getLeft()-dp(60)),0));
-        }
-        ImageView hero=new ImageView(this);hero.setImageBitmap(read(dir+"fondo.jpg",2));
-        hero.setScaleType(ImageView.ScaleType.FIT_CENTER);hero.setContentDescription("Fondo de "+titles[theme]);
-        hero.setPadding(0,dp(14),0,dp(14));page.addView(hero,-1,dp(331));
-        TextView apply=pill("Aplicar fondo",true);apply.setOnClickListener(v->wall(dir));page.addView(apply);
-        page.addView(text("Accesos directos",22,Color.WHITE));
-        page.addView(text("Toca un icono y elige la app que abrirá. El original se conserva.",14,0xffbdcce1));
-        for(int i=0;i<icons.length;i+=4){
-            LinearLayout line=new LinearLayout(this);page.addView(line);
-            for(int j=i;j<i+4;j++){
-                final int k=j; Bitmap bmp=read(dir+icons[j]+".png",1);
-                ImageView v=new ImageView(this);v.setImageBitmap(bmp);v.setPadding(6,6,6,6);
-                v.setContentDescription(labels[j]);v.setOnClickListener(x->choose(bmp,keys[theme]+k));
-                line.addView(v,new LinearLayout.LayoutParams(0,dp(78),1));
-            }
-        }
-        page.addView(text("Iconos de Lucide · Ver licencia",14,0xff95eed4));
-        page.getChildAt(page.getChildCount()-1).setOnClickListener(v->{
-            try(Scanner sc=new Scanner(getAssets().open("LICENSE-lucide"))){
-                new AlertDialog.Builder(this).setMessage(sc.useDelimiter("\\A").next()).setPositiveButton("Cerrar",null).show();
-            }catch(IOException e){toast(e.getMessage());}
-        });
-        setContentView(scroll);
-    }
     void wall(String dir){
         new AlertDialog.Builder(this).setTitle("¿Dónde aplicar el fondo?").setItems(
             new String[]{"Inicio","Bloqueo","Ambas pantallas"},(d,index)->new Thread(()->{
@@ -88,23 +44,181 @@ public class Main extends Activity {
                 }catch(Exception e){runOnUiThread(()->toast("No se pudo aplicar. Prueba desde Galería con el JPG."));}
             }).start()).show();
     }
-    void choose(Bitmap bmp,String key){
-        ShortcutManager sm=getSystemService(ShortcutManager.class);
-        if(!sm.isRequestPinShortcutSupported()){toast("Tu pantalla de inicio no admite fijar accesos. Usa los PNG con un lanzador compatible.");return;}
-        PackageManager pm=getPackageManager();
-        List<ResolveInfo> apps=new ArrayList<>(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0));
-        apps.removeIf(r->!r.activityInfo.exported||r.activityInfo.packageName.equals(getPackageName()));
-        apps.sort(new ResolveInfo.DisplayNameComparator(pm));
-        String[] names=new String[apps.size()];
-        for(int i=0;i<names.length;i++)names[i]=apps.get(i).loadLabel(pm).toString();
-        new AlertDialog.Builder(this).setTitle("Elige una aplicación").setItems(names,(d,i)->{
-            ActivityInfo a=apps.get(i).activityInfo;
-            Intent target=Intent.makeMainActivity(new ComponentName(a.packageName,a.name));
-            try{
-                ShortcutInfo item=new ShortcutInfo.Builder(this,key+"-"+a.name).setShortLabel(names[i])
-                    .setIcon(Icon.createWithBitmap(bmp)).setIntent(target).build();
-                if(!sm.requestPinShortcut(item,null))toast("El lanzador rechazó la solicitud.");
-            }catch(RuntimeException e){toast("No se pudo añadir el acceso en este dispositivo.");}
+
+    final ArrayList<ResolveInfo> all=new ArrayList<>(), shown=new ArrayList<>();
+    final HashMap<String,String> names=new HashMap<>();
+    final android.util.LruCache<String,Bitmap> cache=new android.util.LruCache<>(96);
+    Set<String> favorites;
+    Bitmap[] frames=new Bitmap[2];
+    GridView grid;
+    EditText query;
+    ImageView background;
+    TextView themeButton,homeButton;
+    PackageManager pm;
+    SharedPreferences prefs;
+    String id(ResolveInfo r){return r.activityInfo.packageName+"/"+r.activityInfo.name;}
+    boolean isHome(){
+        if(Build.VERSION.SDK_INT>=29){
+            android.app.role.RoleManager roles=getSystemService(android.app.role.RoleManager.class);
+            if(roles!=null&&roles.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME))
+                return roles.isRoleHeld(android.app.role.RoleManager.ROLE_HOME);
+        }
+        ResolveInfo r=pm.resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),PackageManager.MATCH_DEFAULT_ONLY);
+        return r!=null&&r.activityInfo!=null&&getPackageName().equals(r.activityInfo.packageName);
+    }
+    void settings(){
+        try{startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS));}
+        catch(ActivityNotFoundException e){toast("Busca Aplicaciones predeterminadas en Ajustes.");}
+    }
+    void defaultHome(){
+        if(Build.VERSION.SDK_INT>=29){
+            android.app.role.RoleManager rm=getSystemService(android.app.role.RoleManager.class);
+            if(rm!=null&&rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)&&!isHome()){
+                try{startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME),7);return;}
+                catch(ActivityNotFoundException ignored){}
+            }
+        }
+        settings();
+    }
+    void apply(int n){
+        theme=n;prefs.edit().putInt("selected",n).apply();
+        String dir=keys[n]+"/";
+        background.setImageBitmap(read(dir+"fondo.jpg",1));
+        for(int j=0;j<2;j++)frames[j]=read(dir+"marco"+j+".png",1);
+        themeButton.setText(titles[n]+"  ▾");
+        cache.evictAll();adapter.notifyDataSetChanged();
+    }
+    Bitmap badge(ResolveInfo r){
+        String key=id(r);
+        Bitmap result=cache.get(key);
+        if(result!=null)return result;
+        result=Bitmap.createBitmap(192,192,Bitmap.Config.ARGB_8888);
+        Canvas c=new Canvas(result);
+        c.drawBitmap(frames[key.hashCode()&1],null,new Rect(0,0,192,192),null);
+        Drawable d=r.loadIcon(pm).mutate();
+        int y=theme==0?105:96, radius=theme==0?44:theme==5?41:49;
+        if(theme==2){
+            ColorMatrix mono=new ColorMatrix();mono.setSaturation(0);
+            d.setColorFilter(new ColorMatrixColorFilter(mono));
+        }
+        d.setBounds(96-radius,y-radius,96+radius,y+radius);d.draw(c);
+        cache.put(key,result);return result;
+    }
+    BaseAdapter adapter=new BaseAdapter(){
+        public int getCount(){return shown.size();}
+        public ResolveInfo getItem(int i){return shown.get(i);}
+        public long getItemId(int i){return i;}
+        public View getView(int i,View v,ViewGroup parent){
+            TextView item=(TextView)v;
+            if(item==null){
+                item=text("",12,Color.WHITE);item.setSingleLine();item.setGravity(Gravity.CENTER);
+                item.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                item.setShadowLayer(7,0,2,Color.BLACK);
+                item.setCompoundDrawablePadding(dp(3));
+            }
+            ResolveInfo r=getItem(i);
+            BitmapDrawable icon=new BitmapDrawable(getResources(),badge(r));
+            icon.setBounds(0,0,dp(64),dp(64));
+            item.setCompoundDrawables(null,icon,null,null);
+            item.setText((favorites.contains(id(r))?"★ ":"")+names.get(id(r)));
+            return item;
+        }
+    };
+    void filter(){
+        String s=query.getText().toString().trim().toLowerCase(Locale.ROOT);
+        shown.clear();
+        for(ResolveInfo r:all)if(names.get(id(r)).toLowerCase(Locale.ROOT).contains(s))shown.add(r);
+        shown.sort(Comparator.comparing(r->!favorites.contains(id(r))));
+        adapter.notifyDataSetChanged();grid.setSelection(0);
+    }
+    protected void onResume(){
+        super.onResume();homeButton.setText(isHome()?"Opciones":"Usar de inicio");
+        all.clear();names.clear();
+        for(ResolveInfo r:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
+            if(!r.activityInfo.exported||getPackageName().equals(r.activityInfo.packageName)||names.containsKey(id(r)))continue;
+            all.add(r);names.put(id(r),r.loadLabel(pm).toString());
+        }
+        all.sort(Comparator.comparing(r->names.get(id(r)),String.CASE_INSENSITIVE_ORDER));
+        filter();
+    }
+    void options(){
+        new AlertDialog.Builder(this).setTitle("Opciones").setItems(new String[]{
+            "Elegir pantalla de inicio","Aplicar fondo al sistema","Cómo ordenar las apps","Licencia Lucide"},(d,i)->{
+            if(i==0)settings();
+            if(i==1)wall(keys[theme]+"/");
+            if(i==2)toast("Mantén pulsada una app para añadirla o quitarla de favoritos.");
+            if(i==3)try(Scanner sc=new Scanner(getAssets().open("LICENSE-lucide"))){
+                new AlertDialog.Builder(this).setMessage(sc.useDelimiter("\\A").next()).setPositiveButton("Cerrar",null).show();
+            }catch(IOException e){toast(e.getMessage());}
         }).show();
     }
+    void themes(){
+        ArrayAdapter<String> choices=new ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,titles){
+            public View getView(int i,View v,ViewGroup p){
+                TextView line=(TextView)super.getView(i,v,p);
+                BitmapDrawable icon=new BitmapDrawable(getResources(),read(keys[i]+"/camera.png",1));
+                icon.setBounds(0,0,dp(44),dp(44));line.setCompoundDrawables(icon,null,null,null);
+                line.setCompoundDrawablePadding(dp(14));line.setText(titles[i]+(i==theme?"   ✓":""));return line;
+            }
+        };
+        new AlertDialog.Builder(this).setTitle("Aplicar a todas las apps").setAdapter(choices,(d,i)->apply(i))
+            .setNegativeButton("Cancelar",null).setNeutralButton("Opciones",(d,i)->options()).show();
+    }
+    protected void onNewIntent(Intent intent){super.onNewIntent(intent);reset();}
+    void reset(){
+        query.setText("");query.clearFocus();grid.setSelection(0);
+        getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(query.getWindowToken(),0);
+    }
+    void back(){
+        if(query.hasFocus()||query.length()>0||grid.getFirstVisiblePosition()>0)reset();
+        else if(!isHome())finish();
+    }
+    @Override public void onBackPressed(){back();}
+    public void onCreate(Bundle state){
+        super.onCreate(state);pm=getPackageManager();prefs=getPreferences(0);
+        favorites=new HashSet<>(prefs.getStringSet("stars",Collections.emptySet()));
+        FrameLayout root=new FrameLayout(this);background=new ImageView(this);
+        background.setScaleType(ImageView.ScaleType.CENTER_CROP);root.addView(background,-1,-1);
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
+        page.setFocusableInTouchMode(true);
+        page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x37051020,0x66051020,0xdd050d1b}));
+        root.addView(page,-1,-1);
+        page.setOnApplyWindowInsetsListener((v,i)->{
+            v.setPadding(dp(10)+i.getSystemWindowInsetLeft(),dp(10)+i.getSystemWindowInsetTop(),dp(10)+i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;
+        });
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
+        themeButton=pill("",true);themeButton.setOnClickListener(v->themes());actions.addView(themeButton);
+        actions.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
+        homeButton=pill("Opciones",false);homeButton.setOnClickListener(v->{if(isHome())options();else defaultHome();});
+        actions.addView(homeButton);page.addView(actions);
+        TextClock clock=new TextClock(this);clock.setFormat24Hour("HH:mm");clock.setFormat12Hour("h:mm");
+        clock.setGravity(Gravity.CENTER);clock.setTextSize(52);clock.setTextColor(Color.WHITE);
+        clock.setShadowLayer(9,0,2,Color.BLACK);page.addView(clock,-1,dp(90));
+        query=new EditText(this);query.setSingleLine();query.setHint("Buscar aplicaciones");
+        query.setTextSize(16);query.setHintTextColor(0xffcbd3e5);query.setTextColor(Color.WHITE);
+        query.setPadding(dp(20),0,dp(20),0);
+        GradientDrawable g=new GradientDrawable();g.setColor(0xcc151e31);g.setCornerRadius(dp(26));query.setBackground(g);
+        page.addView(query,-1,dp(48));
+        grid=new GridView(this);grid.setNumColumns(GridView.AUTO_FIT);grid.setColumnWidth(dp(78));
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setVerticalSpacing(dp(8));grid.setPadding(0,dp(12),0,dp(12));
+        grid.setAdapter(adapter);page.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        grid.setOnItemClickListener((p,v,i,l)->{
+            ActivityInfo a=shown.get(i).activityInfo;
+            try{startActivity(Intent.makeMainActivity(new ComponentName(a.packageName,a.name)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));}
+            catch(RuntimeException e){toast("No se pudo abrir esta aplicación.");}
+        });
+        grid.setOnItemLongClickListener((p,v,i,l)->{
+            String key=id(shown.get(i));if(!favorites.remove(key))favorites.add(key);
+            prefs.edit().putStringSet("stars",new HashSet<>(favorites)).apply();filter();return true;
+        });
+        query.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){filter();}
+            public void afterTextChanged(android.text.Editable s){}
+        });
+        if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::back);
+        apply(prefs.getInt("selected",0));setContentView(root);
+    }
 }
+
+

@@ -4,8 +4,8 @@ const sets=['navidad','cristal','puntos','neon','sakura','orbita']
 const svg=(w,h,s)=>Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+s+'</svg>')
 const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
 const grad=(a,b)=>'<linearGradient id="g" x2=".4" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>'
-function icon(t,i){
- const name=icons[i], path=fs.readFileSync('node_modules/lucide-static/icons/'+name+'.svg','utf8').split('>\n').slice(2).join('>\n').split('</svg')[0]
+function icon(t,i,frame=false){
+ const name=icons[i], path=frame?'':fs.readFileSync('node_modules/lucide-static/icons/'+name+'.svg','utf8').split('>\n').slice(2).join('>\n').split('</svg')[0]
  const badge=[
  '<path d="M51 60 Q61 12 99 22 L125 43 Q94 29 91 62Z" fill="#ff334b"/><path d="M46 61Q70 54 97 63" stroke="white" stroke-width="13" stroke-linecap="round"/><circle cx="124" cy="44" r="9" fill="white"/><path d="M138 136v30m-13-23 26 16m0-16-26 16" stroke="#ffda89" stroke-width="4"/>',
  '<path d="M22 86Q16 12 82 21" stroke="white" fill="none" opacity=".7" stroke-width="4"/><ellipse cx="98" cy="44" rx="63" ry="26" fill="white" opacity=".13"/>',
@@ -30,6 +30,7 @@ async function run(){
  for(const [t,key] of sets.entries()){
  const dir='packs/'+key+'/'
  fs.mkdirSync(dir,{recursive:true})
+ for(let j=0;j<2;j++)await sharp(icon(t,j,true)).png().toFile(dir+'marco'+j+'.png')
  if(t>0&&t<4)await sharp(wall(t)).jpeg({quality:94}).toFile(dir+'fondo.jpg')
  for(const [i,id] of icons.entries())await sharp(icon(t,i)).png().toFile(dir+id+'.png')
  if(!fs.existsSync(dir+'fondo.jpg'))continue
@@ -40,3 +41,4 @@ async function run(){
  await sharp({create:{width:1220,height:1756,channels:3,background:'#111119'}}).composite(montage).jpeg({quality:92}).toFile('preview.jpg')
 }
 run().catch(e=>{console.error(e);process.exitCode=1})
+

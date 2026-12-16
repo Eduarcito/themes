@@ -1,36 +1,28 @@
-# Themes para Android
+# Themes 0.2 · Pantalla de inicio para Android
 
-Seis colecciones para la pantalla de inicio. Cada una incluye un fondo vertical de 1080 × 2412 y 32 iconos PNG de 192 × 192 con transparencia. Los fondos ilustrados de Navidad, Sakura y Órbita se generaron con IA. Los glifos se adaptaron de [Lucide](LICENSE-lucide).
+[Descargar Themes.apk](https://github.com/Eduarcito/themes/releases/latest/download/Themes.apk) · [Recursos gráficos](https://github.com/Eduarcito/themes/releases/latest/download/Recursos.zip)
 
-[Descargar APK](https://github.com/Eduarcito/themes/releases/latest/download/Themes.apk) · [Descargar fondos e iconos](https://github.com/Eduarcito/themes/releases/latest/download/Recursos.zip)
+## Aplicar un tema a todas las apps
 
-![Simulación de las seis pantallas](preview.jpg)
+1. Instala el APK y abre Themes. Si ya tienes la versión 0.1, puedes actualizarla directamente.
+2. Pulsa **Usar de inicio** y elige **Themes** como pantalla de inicio predeterminada. Puedes probar la cuadrícula sin cambiar la predeterminada.
+3. Toca el nombre del tema arriba a la izquierda y elige un estilo. El fondo del lanzador y todos los iconos de la cuadrícula cambian juntos. Se conserva el símbolo de cada aplicación y se aplica un marco temático. Puntos también usa escala de grises.
+4. Mantén pulsada una app para colocarla entre las favoritas o quitarla de allí. La barra de búsqueda filtra por nombre.
+5. Para regresar al inicio anterior, abre **Opciones → Elegir pantalla de inicio** y selecciona el lanzador del fabricante. También puedes buscar Aplicaciones predeterminadas en Ajustes.
 
-De izquierda a derecha, Navidad, Liquid Glass y Puntos (inspirado en Nothing OS). Abajo, Cyberpunk, Sakura y Órbita. El reloj de la simulación ilustra la composición. Los efectos de cristal son gráficos estáticos.
-
-## Cómo probarlo
-
-1. Descarga Themes.apk desde las publicaciones de este repositorio y abre el archivo en Android. Si prefieres evitar la instalación, descomprime Recursos.zip y elige un JPG desde Galería.
-2. Abre Themes y desliza horizontalmente los nombres para ver las seis colecciones. Pulsa **Aplicar fondo** y elige inicio, bloqueo o ambas pantallas.
-3. Toca un icono, selecciona la aplicación y confirma en el lanzador. Por ejemplo, usa el globo de chat para WhatsApp. Repite con las demás aplicaciones.
-4. Para deshacerlo, mantén pulsado el acceso y elige **Quitar**. Vuelve a elegir tu fondo anterior desde Galería. La app no guarda una copia del fondo previo.
-
-El APK requiere Android 8 o posterior. La pantalla de inicio debe admitir [accesos fijados](https://developer.android.com/reference/android/content/pm/ShortcutManager#isRequestPinShortcutSupported()). El lanzador decide la forma, el borde y la insignia. Los iconos del cajón, ajustes y notificaciones siguen iguales. No incluye widgets ni modifica el sistema.
-
-La app consulta localmente las aplicaciones que se pueden abrir y solicita permiso para aplicar fondos. No requiere conexión ni permisos de accesibilidad.
+El lanzador usa una cuadrícula propia. No importa la disposición, las carpetas ni los widgets del inicio anterior. Los accesos antiguos permanecen en ese inicio. No modifica los iconos de Ajustes o notificaciones. El fondo del sistema y del bloqueo solo se cambia si lo eliges en Opciones.
 
 ## Compatibilidad
 
-Probado en un emulador Pixel con Android 17. Se verificó el fondo de inicio navideño y se abrió Reloj desde un acceso personalizado. Falta probar los equipos físicos siguientes.
+Android 8 o posterior con posibilidad de elegir [aplicación de inicio](https://developer.android.com/reference/androidx/core/role/RoleManagerCompat#ROLE_HOME). La cuadrícula incluye las actividades de inicio visibles del perfil actual. No incluye perfiles privados ni de trabajo separados. La app consulta la lista localmente y no pide permiso de Internet.
 
-| Entorno | Opción |
-| --- | --- |
-| HONOR MagicOS, Samsung One UI, Xiaomi HyperOS, OPPO ColorOS, Motorola, Pixel y otros Android | Probar el APK. Si el lanzador no permite fijar accesos, usar el JPG y los PNG en un lanzador que acepte imágenes individuales. |
-| Huawei EMUI y HarmonyOS con compatibilidad APK | Usar el mismo procedimiento si admite las funciones de Android necesarias. |
-| HarmonyOS sin soporte para APK | Usar el fondo JPG desde Galería. |
-| Lanzador con edición de iconos | Extraer los archivos, mantener pulsado el icono, elegir editar y seleccionar el PNG si ofrece esa opción. |
+Probado en emulador Pixel con Android 17. Se verificaron actualización, selección de inicio, cambio conjunto de Navidad a Cyberpunk, apertura de Reloj y retorno a Themes. Pendiente de validar en HONOR X8b, Samsung, Xiaomi, Huawei con soporte APK y otras marcas. Si el equipo bloquea el cambio de lanzador, Themes solo se podrá usar abriendo la app.
 
-El ZIP contiene recursos gráficos. No se importa directamente en Galaxy Themes, Temas de Huawei, Xiaomi ni HONOR.
+## Recursos de diseño
+
+Navidad, Liquid Glass, Puntos, Cyberpunk, Sakura y Órbita. La imagen muestra los fondos y los iconos ilustrados del ZIP. La cuadrícula de la versión 0.2 usa los símbolos reales de las apps con marcos a juego. Los tres fondos ilustrados se generaron con IA y los glifos del ZIP se adaptaron de [Lucide](LICENSE-lucide).
+
+![Muestras del paquete gráfico](preview.jpg)
 
 ## HONOR X8b con MagicOS 8.0
 
@@ -51,3 +43,4 @@ La [función Personalizar](https://www.honor.com/co/support/content/es-us1587698
 En Windows con PowerShell 7.3+, JDK 21, Android SDK Platform 36.1 y Build Tools 36.0.0 en la ubicación predeterminada, ejecutar ./build.ps1 desde la raíz. Se usan los archivos existentes en packs. La firma se crea localmente en build y se debe conservar en privado para futuras actualizaciones. Una compilación con otra clave no actualiza la versión publicada.
 
 Para regenerar los iconos, los tres fondos vectoriales y la vista previa con Node 22.14 o posterior, ejecutar npm ci y luego npm run build. Los otros tres fondos se conservan. La carpeta iconos contiene los primeros bocetos independientes.
+
