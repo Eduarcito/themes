@@ -49,7 +49,7 @@ public class Main extends Activity {
     final HashMap<String,String> names=new HashMap<>();
     final android.util.LruCache<String,Bitmap> cache=new android.util.LruCache<>(96);
     Set<String> favorites;
-    Bitmap[] frames=new Bitmap[2];
+
     GridView grid;
     EditText query;
     ImageView background;
@@ -57,34 +57,15 @@ public class Main extends Activity {
     PackageManager pm;
     SharedPreferences prefs;
     String id(ResolveInfo r){return r.activityInfo.packageName+"/"+r.activityInfo.name;}
-    boolean isHome(){
-        if(Build.VERSION.SDK_INT>=29){
-            android.app.role.RoleManager roles=getSystemService(android.app.role.RoleManager.class);
-            if(roles!=null&&roles.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME))
-                return roles.isRoleHeld(android.app.role.RoleManager.ROLE_HOME);
-        }
-        ResolveInfo r=pm.resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),PackageManager.MATCH_DEFAULT_ONLY);
-        return r!=null&&r.activityInfo!=null&&getPackageName().equals(r.activityInfo.packageName);
-    }
     void settings(){
         try{startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS));}
         catch(ActivityNotFoundException e){toast("Busca Aplicaciones predeterminadas en Ajustes.");}
-    }
-    void defaultHome(){
-        if(Build.VERSION.SDK_INT>=29){
-            android.app.role.RoleManager rm=getSystemService(android.app.role.RoleManager.class);
-            if(rm!=null&&rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)&&!isHome()){
-                try{startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME),7);return;}
-                catch(ActivityNotFoundException ignored){}
-            }
-        }
-        settings();
     }
     void apply(int n){
         theme=n;prefs.edit().putInt("selected",n).apply();
         String dir=keys[n]+"/";
         background.setImageBitmap(read(dir+"fondo.jpg",1));
-        for(int j=0;j<2;j++)frames[j]=read(dir+"marco"+j+".png",1);
+
         themeButton.setText(titles[n]+"  ▾");
         cache.evictAll();adapter.notifyDataSetChanged();
     }
@@ -92,7 +73,7 @@ public class Main extends Activity {
         String key=id(r);
         Bitmap result=cache.get(key);
         if(result!=null)return result;
-        result=Artwork.draw(this,theme,r.activityInfo.packageName,names.get(key),frames);
+        result=Artwork.draw(this,theme,r);
         cache.put(key,result);return result;
     }
     BaseAdapter adapter=new BaseAdapter(){
@@ -124,7 +105,7 @@ public class Main extends Activity {
     }
     protected void onResume(){
         super.onResume();homeButton.setText("Opciones");
-        all.clear();names.clear();
+        cache.evictAll();all.clear();names.clear();
         for(ResolveInfo r:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
             if(!r.activityInfo.exported||getPackageName().equals(r.activityInfo.packageName)||names.containsKey(id(r)))continue;
             all.add(r);names.put(id(r),r.loadLabel(pm).toString());
@@ -132,26 +113,26 @@ public class Main extends Activity {
         all.sort(Comparator.comparing(r->names.get(id(r)),String.CASE_INSENSITIVE_ORDER));
         filter();
     }
-    void export(){
-        new AlertDialog.Builder(this).setTitle("Iconos para HONOR · Prueba")
-            .setMessage("Se guardará un .hnt con los nombres de paquete de tus apps. Mantenlo privado. Prueba guardarlo en Honor/Themes o en Descargas para copiarlo por USB. Abre Temas → Yo → Mis descargas o Personalizar → Iconos. La compatibilidad depende del teléfono.")
-            .setNegativeButton("Cancelar",null).setPositiveButton("Guardar .hnt",(d,i)->{
+    void export(boolean zip){
+        new AlertDialog.Builder(this).setTitle(zip?"Exportar PNG":"Iconos para HONOR · Prueba")
+            .setMessage(zip?"El ZIP incluye un PNG por paquete instalado visible. Guárdalo en privado.":"Se guardará un .hnt con los nombres de paquete de tus apps. Mantenlo privado. Prueba guardarlo en Honor/Themes o en Descargas para copiarlo por USB. Abre Temas → Yo → Mis descargas o Personalizar → Iconos. La compatibilidad depende del teléfono.")
+            .setNegativeButton("Cancelar",null).setPositiveButton(zip?"Guardar ZIP":"Guardar .hnt",(d,i)->{
                 prefs.edit().putInt("export",theme).apply();
                 Intent pick=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"Themes_"+keys[theme]+".hnt");
-                try{startActivityForResult(pick,40);}catch(ActivityNotFoundException e){toast("No hay selector de archivos disponible.");}
+                    .setType(zip?"application/zip":"application/octet-stream").putExtra(Intent.EXTRA_TITLE,"Themes_"+keys[theme]+(zip?".zip":".hnt"));
+                try{startActivityForResult(pick,zip?41:40);}catch(ActivityNotFoundException e){toast("No hay selector de archivos disponible.");}
             }).show();
     }
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
-        if(code==40&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+        if((code==40||code==41)&&result==RESULT_OK&&data!=null&&data.getData()!=null){
             android.net.Uri uri=data.getData();
-            grid.post(()->Artwork.export(this,uri,prefs.getInt("export",theme)));
+            grid.post(()->Artwork.export(this,uri,prefs.getInt("export",theme),code==41));
         }
     }
     void options(){
         new AlertDialog.Builder(this).setTitle("Opciones").setItems(new String[]{
-            "Elegir pantalla de inicio","Aplicar fondo al sistema","Cómo ordenar las apps","Licencia Lucide","Buscar actualizaciones","Avisos de actualizaciones"},(d,i)->{
+            "Ajustes de inicio de Android","Aplicar fondo al sistema","Cómo ordenar las apps","Licencia Lucide","Buscar actualizaciones","Avisos de actualizaciones"},(d,i)->{
             if(i==0)settings();
             if(i==4)Updates.foreground(this,true);
             if(i==5)startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));
@@ -171,7 +152,7 @@ public class Main extends Activity {
                 line.setCompoundDrawablePadding(dp(14));line.setText(titles[i]+(i==theme?"   ✓":""));return line;
             }
         };
-        new AlertDialog.Builder(this).setTitle("Aplicar a todas las apps").setAdapter(choices,(d,i)->apply(i))
+        new AlertDialog.Builder(this).setTitle("Vista previa del tema").setAdapter(choices,(d,i)->apply(i))
             .setNegativeButton("Cancelar",null).setNeutralButton("Opciones",(d,i)->options()).show();
     }
     protected void onNewIntent(Intent intent){super.onNewIntent(intent);reset();if(Updates.ACTION.equals(intent.getAction()))Updates.foreground(this,true);}
@@ -179,10 +160,7 @@ public class Main extends Activity {
         query.setText("");query.clearFocus();grid.setSelection(0);
         getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(query.getWindowToken(),0);
     }
-    void back(){
-        if(query.hasFocus()||query.length()>0||grid.getFirstVisiblePosition()>0)reset();
-        else if(!isHome())finish();
-    }
+    void back(){finish();}
     @Override public void onBackPressed(){back();}
     public void onCreate(Bundle state){
         super.onCreate(state);pm=getPackageManager();prefs=getPreferences(0);
@@ -202,12 +180,14 @@ public class Main extends Activity {
         homeButton=pill("Opciones",false);homeButton.setOnClickListener(v->{options();});
         actions.addView(homeButton);page.addView(actions);
         LinearLayout tools=new LinearLayout(this);
-        TextView save=pill("Exportar HONOR",false),home=pill("Inicio",false);
-        save.setOnClickListener(v->export());home.setOnClickListener(v->{if(isHome())settings();else defaultHome();});
-        tools.setGravity(Gravity.CENTER);tools.setPadding(0,dp(6),0,0);tools.addView(save);tools.addView(new Space(this),dp(8),1);tools.addView(home);page.addView(tools);
-        TextClock clock=new TextClock(this);clock.setFormat24Hour("HH:mm");clock.setFormat12Hour("h:mm");
-        clock.setGravity(Gravity.CENTER);clock.setTextSize(52);clock.setTextColor(Color.WHITE);
-        clock.setShadowLayer(9,0,2,Color.BLACK);page.addView(clock,-1,dp(90));
+        TextView save=pill("Exportar HONOR",true),zip=pill("PNG en ZIP",false);
+        save.setOnClickListener(v->export(false));zip.setOnClickListener(v->export(true));
+        tools.setGravity(Gravity.CENTER);tools.setPadding(0,dp(10),0,dp(8));tools.addView(save);tools.addView(new Space(this),dp(8),1);tools.addView(zip);page.addView(tools);
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView heading=text("Vista previa",23,Color.WHITE);heading.setTypeface(Typeface.DEFAULT_BOLD);
+        header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        TextView close=pill("Salir",false);close.setOnClickListener(v->finish());header.addView(close);
+        page.addView(header);page.addView(text("Toca un icono para verlo en detalle.",14,Color.WHITE));
         query=new EditText(this);query.setSingleLine();query.setHint("Buscar aplicaciones");
         query.setTextSize(16);query.setHintTextColor(0xffcbd3e5);query.setTextColor(Color.WHITE);
         query.setPadding(dp(20),0,dp(20),0);
@@ -217,9 +197,10 @@ public class Main extends Activity {
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setVerticalSpacing(dp(8));grid.setPadding(0,dp(12),0,dp(12));
         grid.setAdapter(adapter);page.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         grid.setOnItemClickListener((p,v,i,l)->{
-            ActivityInfo a=shown.get(i).activityInfo;
-            try{startActivity(Intent.makeMainActivity(new ComponentName(a.packageName,a.name)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));}
-            catch(RuntimeException e){toast("No se pudo abrir esta aplicación.");}
+            ResolveInfo app=shown.get(i);
+            ImageView detail=new ImageView(this);detail.setImageBitmap(badge(app));detail.setAdjustViewBounds(true);
+            detail.setPadding(dp(32),dp(24),dp(32),dp(24));detail.setMinimumHeight(dp(210));
+            new AlertDialog.Builder(this).setTitle(names.get(id(app))).setView(detail).setPositiveButton("Cerrar",null).show();
         });
         grid.setOnItemLongClickListener((p,v,i,l)->{
             String key=id(shown.get(i));if(!favorites.remove(key))favorites.add(key);
@@ -239,6 +220,7 @@ public class Main extends Activity {
         }
     }
 }
+
 
 
 

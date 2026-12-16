@@ -1,25 +1,25 @@
-# Themes 0.3 · Iconos completos para Android
+# Themes 0.4 · Iconos completos para Android
 
 [Descargar Themes.apk](https://github.com/Eduarcito/themes/releases/latest/download/Themes.apk) · [Recursos gráficos](https://github.com/Eduarcito/themes/releases/latest/download/Recursos.zip)
 
-Elige un diseño arriba a la izquierda. Se sustituyen los iconos completos de la cuadrícula. Las apps reconocidas por nombre de paquete reciben pictogramas temáticos. Otras reciben un monograma de hasta dos caracteres. El catálogo está en Artwork.java.
+Themes funciona como editor y vista previa. No se registra como pantalla de inicio. Si vienes de la versión 0.3, puedes seleccionar Inicio de HONOR en las aplicaciones predeterminadas antes de actualizar. Atrás y Salir cierran la vista principal.
 
+Elige el tema arriba a la izquierda. Cada icono se genera localmente a partir del gráfico real que Android proporciona para esa aplicación. Se transforma la paleta y se añaden detalles temáticos. No se generan iniciales. Si varias apps usan el mismo gráfico de origen podrían verse iguales. Toca el icono para ampliarlo.
 ## Conservar el inicio de HONOR
 
-1. Instala el APK y abre Themes. Si usabas Themes como inicio, vuelve al original desde Opciones → Elegir pantalla de inicio → Inicio de HONOR.
+1. Instala el APK y abre Themes. Si usabas Themes como inicio, vuelve al original desde Opciones → Ajustes de inicio de Android → Inicio de HONOR.
 2. Elige un estilo y toca **Exportar HONOR → Guardar .hnt**. Guarda en Honor/Themes si está disponible o en Descargas. El archivo contiene nombres de paquetes instalados en tu perfil y se genera en el dispositivo. Mantenlo privado.
 3. Busca el conjunto en la aplicación de HONOR, en **Temas → Yo → Personalizar → Iconos** o **Mis descargas**. Si aparece, selecciona el conjunto y pulsa Aplicar.
 4. Si no aparece, prueba la ruta USB de la sección técnica. Si Temas no lo reconoce, no hay garantía de importación local. No hace falta cambiar el inicio para intentar la exportación.
 
 El exportador experimental crea un paquete de iconos con un archivo interno icons, metadatos y previsualizaciones. Se consultó el formato de archivos de [Magic Themer](https://github.com/tzii/magic-themer). No es un tema de tienda certificado. Cada versión de Temas decide si lo acepta y qué aplicaciones personaliza.
 
-## Inicio opcional y otros Android
+## Otros Android
 
-Pulsa **Inicio** y selecciona Themes si deseas usar esta cuadrícula como lanzador. Requiere Android 8 o posterior y un dispositivo que admita cambiar de inicio. Mantén pulsada una app para marcarla como favorita. No importa widgets, carpetas ni la disposición del inicio anterior. Los iconos de Ajustes y notificaciones quedan intactos. El botón **Opciones → Aplicar fondo al sistema** permite cambiar el fondo por separado.
-
+Desde Android 8 puedes utilizar **PNG en ZIP** para guardar un icono por paquete visible en el perfil actual. El ZIP es privado y contiene los nombres de los paquetes. Su aplicación depende de las funciones de personalización del dispositivo. La vista previa no cambia por sí sola los iconos del sistema. En **Opciones → Aplicar fondo al sistema** puedes cambiar el fondo por separado.
 ## Actualizaciones desde GitHub
 
-Instala manualmente la versión 0.3.0 y permite las notificaciones. La app consulta la última publicación estable de Eduarcito/themes al abrirse (como máximo una vez por hora en la comprobación automática) y solicita una revisión en segundo plano cada seis horas con conexión. Android puede retrasarla. Puedes consultar en **Opciones → Buscar actualizaciones** y administrar el permiso en **Avisos de actualizaciones**.
+Instala Themes.apk y permite las notificaciones. La app consulta la última publicación estable de Eduarcito/themes al abrirse (como máximo una vez por hora en la comprobación automática) y solicita una revisión en segundo plano cada seis horas con conexión. Android puede retrasarla. Puedes consultar en **Opciones → Buscar actualizaciones** y administrar el permiso en **Avisos de actualizaciones**.
 
 Al recibir el aviso, toca Descargar, abre Themes.apk desde el navegador y confirma la actualización en Android. Las consultas HTTPS no transmiten la lista de aplicaciones. GitHub recibe los datos de conexión habituales.
 
@@ -27,11 +27,12 @@ Para publicar una versión nueva, incrementa versionCode y versionName, conserva
 
 ## Verificación
 
-En emulador Android 17 se probaron la notificación y el diálogo de una compilación de prueba frente a una publicación real de GitHub, la instalación sobre una versión anterior y la exportación de un paquete con 26 PNG. No se ha verificado la importación en un HONOR físico.
-
+En emulador Android 17 se actualizó desde la versión 0.3 configurada como inicio. Se verificó la vuelta a Pixel Launcher, la salida con Atrás y Salir y la coincidencia de los 26 PNG exportados en ZIP y HNT. Queda pendiente probar la importación en un HONOR físico.
 ## Diseños
 
 Navidad, Liquid Glass, Puntos, Cyberpunk, Sakura y Órbita. Los tres fondos ilustrados se generaron con IA y los glifos se adaptaron de [Lucide](LICENSE-lucide).
+
+Las muestras del ZIP público ilustran los estilos originales. Los iconos exportados por la aplicación dependen de los gráficos que Android ofrece en tu teléfono.
 
 ![Muestras del paquete gráfico](preview.jpg)
 
@@ -54,5 +55,6 @@ La [función Personalizar](https://www.honor.com/co/support/content/es-us1587698
 En Windows con PowerShell 7.3+, JDK 21, Android SDK Platform 36.1 y Build Tools 36.0.0 en la ubicación predeterminada, ejecutar ./build.ps1 desde la raíz. Se usan los archivos existentes en packs. La firma se crea localmente en build y se debe conservar en privado para futuras actualizaciones. Una compilación con otra clave no actualiza la versión publicada.
 
 Para regenerar los iconos, los tres fondos vectoriales y la vista previa con Node 22.14 o posterior, ejecutar npm ci y luego npm run build. Los otros tres fondos se conservan. La carpeta iconos contiene los primeros bocetos independientes.
+
 
 
