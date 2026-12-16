@@ -10,7 +10,7 @@ New-Item -Force -ItemType Directory build/res/drawable,build/classes,build/asset
 Copy-Item packs/navidad/camera.png build/res/drawable/logo.png
 Copy-Item packs/* build/assets -Recurse -Force
 Copy-Item LICENSE-lucide build/assets
-javac -encoding UTF-8 --release 11 -classpath $jar -d build/classes Main.java
+javac -encoding UTF-8 --release 11 -classpath $jar -d build/classes Main.java Updates.java Artwork.java
 & "$jdk/bin/jar" cf build/src.jar -C build/classes .
 & "$b/d8.bat" --min-api 26 --lib $jar --output build build/src.jar
 & "$b/aapt.exe" package -f -M AndroidManifest.xml -I $jar -S build/res -A build/assets -F build/raw.apk
@@ -24,3 +24,4 @@ if(!(Test-Path build/local.jks)){
 }
 & "$b/apksigner.bat" sign --ks build/local.jks --ks-pass file:build/local.pass --out build/Themes.apk build/aligned.apk
 & "$b/apksigner.bat" verify --verbose build/Themes.apk
+

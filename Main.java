@@ -92,16 +92,7 @@ public class Main extends Activity {
         String key=id(r);
         Bitmap result=cache.get(key);
         if(result!=null)return result;
-        result=Bitmap.createBitmap(192,192,Bitmap.Config.ARGB_8888);
-        Canvas c=new Canvas(result);
-        c.drawBitmap(frames[key.hashCode()&1],null,new Rect(0,0,192,192),null);
-        Drawable d=r.loadIcon(pm).mutate();
-        int y=theme==0?105:96, radius=theme==0?44:theme==5?41:49;
-        if(theme==2){
-            ColorMatrix mono=new ColorMatrix();mono.setSaturation(0);
-            d.setColorFilter(new ColorMatrixColorFilter(mono));
-        }
-        d.setBounds(96-radius,y-radius,96+radius,y+radius);d.draw(c);
+        result=Artwork.draw(this,theme,r.activityInfo.packageName,names.get(key),frames);
         cache.put(key,result);return result;
     }
     BaseAdapter adapter=new BaseAdapter(){
@@ -132,7 +123,7 @@ public class Main extends Activity {
         adapter.notifyDataSetChanged();grid.setSelection(0);
     }
     protected void onResume(){
-        super.onResume();homeButton.setText(isHome()?"Opciones":"Usar de inicio");
+        super.onResume();homeButton.setText("Opciones");
         all.clear();names.clear();
         for(ResolveInfo r:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
             if(!r.activityInfo.exported||getPackageName().equals(r.activityInfo.packageName)||names.containsKey(id(r)))continue;
@@ -141,10 +132,29 @@ public class Main extends Activity {
         all.sort(Comparator.comparing(r->names.get(id(r)),String.CASE_INSENSITIVE_ORDER));
         filter();
     }
+    void export(){
+        new AlertDialog.Builder(this).setTitle("Iconos para HONOR · Prueba")
+            .setMessage("Se guardará un .hnt con los nombres de paquete de tus apps. Mantenlo privado. Prueba guardarlo en Honor/Themes o en Descargas para copiarlo por USB. Abre Temas → Yo → Mis descargas o Personalizar → Iconos. La compatibilidad depende del teléfono.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Guardar .hnt",(d,i)->{
+                prefs.edit().putInt("export",theme).apply();
+                Intent pick=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"Themes_"+keys[theme]+".hnt");
+                try{startActivityForResult(pick,40);}catch(ActivityNotFoundException e){toast("No hay selector de archivos disponible.");}
+            }).show();
+    }
+    protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);
+        if(code==40&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+            android.net.Uri uri=data.getData();
+            grid.post(()->Artwork.export(this,uri,prefs.getInt("export",theme)));
+        }
+    }
     void options(){
         new AlertDialog.Builder(this).setTitle("Opciones").setItems(new String[]{
-            "Elegir pantalla de inicio","Aplicar fondo al sistema","Cómo ordenar las apps","Licencia Lucide"},(d,i)->{
+            "Elegir pantalla de inicio","Aplicar fondo al sistema","Cómo ordenar las apps","Licencia Lucide","Buscar actualizaciones","Avisos de actualizaciones"},(d,i)->{
             if(i==0)settings();
+            if(i==4)Updates.foreground(this,true);
+            if(i==5)startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));
             if(i==1)wall(keys[theme]+"/");
             if(i==2)toast("Mantén pulsada una app para añadirla o quitarla de favoritos.");
             if(i==3)try(Scanner sc=new Scanner(getAssets().open("LICENSE-lucide"))){
@@ -164,7 +174,7 @@ public class Main extends Activity {
         new AlertDialog.Builder(this).setTitle("Aplicar a todas las apps").setAdapter(choices,(d,i)->apply(i))
             .setNegativeButton("Cancelar",null).setNeutralButton("Opciones",(d,i)->options()).show();
     }
-    protected void onNewIntent(Intent intent){super.onNewIntent(intent);reset();}
+    protected void onNewIntent(Intent intent){super.onNewIntent(intent);reset();if(Updates.ACTION.equals(intent.getAction()))Updates.foreground(this,true);}
     void reset(){
         query.setText("");query.clearFocus();grid.setSelection(0);
         getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(query.getWindowToken(),0);
@@ -189,8 +199,12 @@ public class Main extends Activity {
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
         themeButton=pill("",true);themeButton.setOnClickListener(v->themes());actions.addView(themeButton);
         actions.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
-        homeButton=pill("Opciones",false);homeButton.setOnClickListener(v->{if(isHome())options();else defaultHome();});
+        homeButton=pill("Opciones",false);homeButton.setOnClickListener(v->{options();});
         actions.addView(homeButton);page.addView(actions);
+        LinearLayout tools=new LinearLayout(this);
+        TextView save=pill("Exportar HONOR",false),home=pill("Inicio",false);
+        save.setOnClickListener(v->export());home.setOnClickListener(v->{if(isHome())settings();else defaultHome();});
+        tools.setGravity(Gravity.CENTER);tools.setPadding(0,dp(6),0,0);tools.addView(save);tools.addView(new Space(this),dp(8),1);tools.addView(home);page.addView(tools);
         TextClock clock=new TextClock(this);clock.setFormat24Hour("HH:mm");clock.setFormat12Hour("h:mm");
         clock.setGravity(Gravity.CENTER);clock.setTextSize(52);clock.setTextColor(Color.WHITE);
         clock.setShadowLayer(9,0,2,Color.BLACK);page.addView(clock,-1,dp(90));
@@ -218,7 +232,13 @@ public class Main extends Activity {
         });
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::back);
         apply(prefs.getInt("selected",0));setContentView(root);
+        Updates.foreground(this,Updates.ACTION.equals(getIntent().getAction()));
+        if(Build.VERSION.SDK_INT>=33&&!prefs.getBoolean("asked",false)){
+            prefs.edit().putBoolean("asked",true).apply();
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},45);
+        }
     }
 }
+
 
 

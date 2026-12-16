@@ -1,32 +1,43 @@
-# Themes 0.2 · Pantalla de inicio para Android
+# Themes 0.3 · Iconos completos para Android
 
 [Descargar Themes.apk](https://github.com/Eduarcito/themes/releases/latest/download/Themes.apk) · [Recursos gráficos](https://github.com/Eduarcito/themes/releases/latest/download/Recursos.zip)
 
-## Aplicar un tema a todas las apps
+Elige un diseño arriba a la izquierda. Se sustituyen los iconos completos de la cuadrícula. Las apps reconocidas por nombre de paquete reciben pictogramas temáticos. Otras reciben un monograma de hasta dos caracteres. El catálogo está en Artwork.java.
 
-1. Instala el APK y abre Themes. Si ya tienes la versión 0.1, puedes actualizarla directamente.
-2. Pulsa **Usar de inicio** y elige **Themes** como pantalla de inicio predeterminada. Puedes probar la cuadrícula sin cambiar la predeterminada.
-3. Toca el nombre del tema arriba a la izquierda y elige un estilo. El fondo del lanzador y todos los iconos de la cuadrícula cambian juntos. Se conserva el símbolo de cada aplicación y se aplica un marco temático. Puntos también usa escala de grises.
-4. Mantén pulsada una app para colocarla entre las favoritas o quitarla de allí. La barra de búsqueda filtra por nombre.
-5. Para regresar al inicio anterior, abre **Opciones → Elegir pantalla de inicio** y selecciona el lanzador del fabricante. También puedes buscar Aplicaciones predeterminadas en Ajustes.
+## Conservar el inicio de HONOR
 
-El lanzador usa una cuadrícula propia. No importa la disposición, las carpetas ni los widgets del inicio anterior. Los accesos antiguos permanecen en ese inicio. No modifica los iconos de Ajustes o notificaciones. El fondo del sistema y del bloqueo solo se cambia si lo eliges en Opciones.
+1. Instala el APK y abre Themes. Si usabas Themes como inicio, vuelve al original desde Opciones → Elegir pantalla de inicio → Inicio de HONOR.
+2. Elige un estilo y toca **Exportar HONOR → Guardar .hnt**. Guarda en Honor/Themes si está disponible o en Descargas. El archivo contiene nombres de paquetes instalados en tu perfil y se genera en el dispositivo. Mantenlo privado.
+3. Busca el conjunto en la aplicación de HONOR, en **Temas → Yo → Personalizar → Iconos** o **Mis descargas**. Si aparece, selecciona el conjunto y pulsa Aplicar.
+4. Si no aparece, prueba la ruta USB de la sección técnica. Si Temas no lo reconoce, no hay garantía de importación local. No hace falta cambiar el inicio para intentar la exportación.
 
-## Compatibilidad
+El exportador experimental crea un paquete de iconos con un archivo interno icons, metadatos y previsualizaciones. Se consultó el formato de archivos de [Magic Themer](https://github.com/tzii/magic-themer). No es un tema de tienda certificado. Cada versión de Temas decide si lo acepta y qué aplicaciones personaliza.
 
-Android 8 o posterior con posibilidad de elegir [aplicación de inicio](https://developer.android.com/reference/androidx/core/role/RoleManagerCompat#ROLE_HOME). La cuadrícula incluye las actividades de inicio visibles del perfil actual. No incluye perfiles privados ni de trabajo separados. La app consulta la lista localmente y no pide permiso de Internet.
+## Inicio opcional y otros Android
 
-Probado en emulador Pixel con Android 17. Se verificaron actualización, selección de inicio, cambio conjunto de Navidad a Cyberpunk, apertura de Reloj y retorno a Themes. Pendiente de validar en HONOR X8b, Samsung, Xiaomi, Huawei con soporte APK y otras marcas. Si el equipo bloquea el cambio de lanzador, Themes solo se podrá usar abriendo la app.
+Pulsa **Inicio** y selecciona Themes si deseas usar esta cuadrícula como lanzador. Requiere Android 8 o posterior y un dispositivo que admita cambiar de inicio. Mantén pulsada una app para marcarla como favorita. No importa widgets, carpetas ni la disposición del inicio anterior. Los iconos de Ajustes y notificaciones quedan intactos. El botón **Opciones → Aplicar fondo al sistema** permite cambiar el fondo por separado.
 
-## Recursos de diseño
+## Actualizaciones desde GitHub
 
-Navidad, Liquid Glass, Puntos, Cyberpunk, Sakura y Órbita. La imagen muestra los fondos y los iconos ilustrados del ZIP. La cuadrícula de la versión 0.2 usa los símbolos reales de las apps con marcos a juego. Los tres fondos ilustrados se generaron con IA y los glifos del ZIP se adaptaron de [Lucide](LICENSE-lucide).
+Instala manualmente la versión 0.3.0 y permite las notificaciones. La app consulta la última publicación estable de Eduarcito/themes al abrirse (como máximo una vez por hora en la comprobación automática) y solicita una revisión en segundo plano cada seis horas con conexión. Android puede retrasarla. Puedes consultar en **Opciones → Buscar actualizaciones** y administrar el permiso en **Avisos de actualizaciones**.
+
+Al recibir el aviso, toca Descargar, abre Themes.apk desde el navegador y confirma la actualización en Android. Las consultas HTTPS no transmiten la lista de aplicaciones. GitHub recibe los datos de conexión habituales.
+
+Para publicar una versión nueva, incrementa versionCode y versionName, conserva el identificador y la clave de firma y publica un release estable marcado como latest con etiqueta numérica como v0.4.0 y un adjunto llamado Themes.apk. Conserva la clave fuera de Git.
+
+## Verificación
+
+En emulador Android 17 se probaron la notificación y el diálogo de una compilación de prueba frente a una publicación real de GitHub, la instalación sobre una versión anterior y la exportación de un paquete con 26 PNG. No se ha verificado la importación en un HONOR físico.
+
+## Diseños
+
+Navidad, Liquid Glass, Puntos, Cyberpunk, Sakura y Órbita. Los tres fondos ilustrados se generaron con IA y los glifos se adaptaron de [Lucide](LICENSE-lucide).
 
 ![Muestras del paquete gráfico](preview.jpg)
 
 ## HONOR X8b con MagicOS 8.0
 
-[HONOR Developers](https://developer.honor.com/en/doc/guides/100794) documenta el formato .hnt para temas. Su [guía internacional de pruebas](https://developer.honor.com/cn/kitdoc?category=content&docId=mobile1.md&kitId=11106&navigation=guides) menciona el X8 y el X8 5G pero no confirma el X8b. Este es el procedimiento para probar un futuro paquete nativo.
+[HONOR Developers](https://developer.honor.com/en/doc/guides/100794) documenta el formato .hnt para temas. Su [guía internacional de pruebas](https://developer.honor.com/cn/kitdoc?category=content&docId=mobile1.md&kitId=11106&navigation=guides) menciona el X8 y el X8 5G pero no confirma el X8b. Este es el procedimiento para probar un paquete nativo.
 
 1. Crear un proyecto con la [herramienta de HONOR](https://developer.honor.com/cn/docs/11106/guides/download), asignar los recursos a la plantilla y exportar un .hnt válido. Cambiar la extensión de un ZIP no genera un tema.
 2. Actualizar Temas, iniciar sesión y conectar por USB con transferencia de archivos.
@@ -36,11 +47,12 @@ Navidad, Liquid Glass, Puntos, Cyberpunk, Sakura y Órbita. La imagen muestra lo
 
 4. En Temas abrir **Yo → Mis descargas**, seleccionar el tema y probar **Aplicar**. Si la carpeta está restringida o el tema no aparece, la importación sigue sin verificarse. La guía describe una prueba, sin garantía de aplicación permanente.
 
-La [función Personalizar](https://www.honor.com/co/support/content/es-us15876987/) de Temas 20.1.13.300 o posterior se refiere a recursos ya descargados. No confirma por sí sola la importación de temas externos. Esta entrega incluye el APK y los recursos, sin paquete .hnt.
+La [función Personalizar](https://www.honor.com/co/support/content/es-us15876987/) de Temas 20.1.13.300 o posterior se refiere a recursos ya descargados. No confirma por sí sola la importación de temas externos. El APK genera el .hnt localmente.
 
 ## Compilación
 
 En Windows con PowerShell 7.3+, JDK 21, Android SDK Platform 36.1 y Build Tools 36.0.0 en la ubicación predeterminada, ejecutar ./build.ps1 desde la raíz. Se usan los archivos existentes en packs. La firma se crea localmente en build y se debe conservar en privado para futuras actualizaciones. Una compilación con otra clave no actualiza la versión publicada.
 
 Para regenerar los iconos, los tres fondos vectoriales y la vista previa con Node 22.14 o posterior, ejecutar npm ci y luego npm run build. Los otros tres fondos se conservan. La carpeta iconos contiene los primeros bocetos independientes.
+
 
