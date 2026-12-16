@@ -66,19 +66,20 @@ final class Artwork {
     static void export(Main m,Uri uri,int t,boolean zip,boolean direct){
         if(m.creating){m.toast("Ya se están preparando los iconos.");return;}
         m.creating=true;
+        final boolean alt=direct&&m.prefs.getBoolean("legacy",false);
         Map<String,ResolveInfo> apps=new TreeMap<>();
         for(ResolveInfo r:m.all)apps.putIfAbsent(r.activityInfo.packageName,r);
         apps.put(m.getPackageName(),null);
         m.toast("Creando "+apps.size()+" iconos…");
         new Thread(()->{
             try{
-                String dir=m.keys[t]+"/", title="Themes "+m.keys[t];
+                String dir=m.keys[t]+"/", title="Themes "+m.keys[t]+(alt?" Classic":"");
 
                 File temp=File.createTempFile("icons",".zip",m.getCacheDir());
                 File hnt=null;
                 try{
                     if(direct)hnt=File.createTempFile("export",".hnt",m.getCacheDir());
-                    Bitmap preview=Bitmap.createScaledBitmap(m.read(dir+"fondo.jpg",1),540,1206,true).copy(Bitmap.Config.ARGB_8888,true);
+                    Bitmap preview=Bitmap.createScaledBitmap(m.read(dir+"fondo.jpg",1),720,1280,true).copy(Bitmap.Config.ARGB_8888,true);
                     Canvas c=new Canvas(preview);
                     try(ZipOutputStream z=new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(temp)))){
                         int i=0;
@@ -86,7 +87,7 @@ final class Artwork {
                             Bitmap icon=draw(m,t,app.getValue());
                             z.putNextEntry(new ZipEntry(app.getKey()+".png"));
                             icon.compress(Bitmap.CompressFormat.PNG,100,z);z.closeEntry();
-                            if(i<16){int x=28+i%4*125,y=640+i/4*126;c.drawBitmap(icon,null,new Rect(x,y,x+108,y+108),null);i++;}
+                            if(i<16){int x=40+i%4*165,y=592+i/4*164;c.drawBitmap(icon,null,new Rect(x,y,x+146,y+146),null);i++;}
                         }
                     }
                     if(zip){
@@ -95,22 +96,27 @@ final class Artwork {
                             while((n=in.read(buf))!=-1)dest.write(buf,0,n);
                         }
                     }else try(ZipOutputStream z=new ZipOutputStream(new BufferedOutputStream(direct?new FileOutputStream(hnt):m.getContentResolver().openOutputStream(uri,"wt")))){
+                        ZipEntry directory=new ZipEntry("preview/");
+                        directory.setMethod(ZipEntry.STORED);directory.setSize(0);directory.setCompressedSize(0);directory.setCrc(0);
+                        z.putNextEntry(directory);z.closeEntry();
+                        for(String name:new String[]{"preview_icons_0.jpg","icon_small.jpg","preview_unlock_0.jpg","cover.jpg"}){
+                            z.putNextEntry(new ZipEntry("preview/"+name));
+                            if(!preview.compress(Bitmap.CompressFormat.JPEG,92,z))throw new IOException();
+                            z.closeEntry();
+                        }
                         z.putNextEntry(new ZipEntry("description.xml"));
-                        String xml="<?xml version='1.0' encoding='UTF-8'?><HwTheme><title>"+title+"</title><title-cn>"+title+"</title-cn><author>Eduarcito</author><designer>Eduarcito</designer><version>12.0."+System.currentTimeMillis()/1000+"</version><font>Default</font><font-cn>Default</font-cn></HwTheme>";
+                        String xml="<?xml version='1.0' encoding='UTF-8'?><HwTheme>"+(alt?"":"<formatType>91</formatType>")+"<title>"+title+"</title><title-cn>"+title+"</title-cn><author>Eduarcito</author><designer>Eduarcito</designer><version>12.0."+System.currentTimeMillis()/1000+"</version><font>Default</font><font-cn>Default</font-cn></HwTheme>";
                         z.write(xml.getBytes("UTF-8"));z.closeEntry();
                         z.putNextEntry(new ZipEntry("icons"));
                         try(InputStream in=new FileInputStream(temp)){
                             byte[] buf=new byte[32768];int count;
                             while((count=in.read(buf))!=-1)z.write(buf,0,count);
                         }
-                        z.closeEntry();z.putNextEntry(new ZipEntry("preview/preview_icons_0.jpg"));
-                        preview.compress(Bitmap.CompressFormat.JPEG,92,z);z.closeEntry();
-                        z.putNextEntry(new ZipEntry("preview/icon_small.jpg"));
-                        Bitmap.createScaledBitmap(preview,180,402,true).compress(Bitmap.CompressFormat.JPEG,90,z);z.closeEntry();
+                        z.closeEntry();
                     }
                     if(direct){
-                        Uri file=Honor.save(m,uri,m.keys[t],hnt);
-                        m.runOnUiThread(()->Honor.open(m,file,m.keys[t]));return;
+                        Uri file=Honor.save(m,uri,m.keys[t],alt,hnt);
+                        m.runOnUiThread(()->Honor.open(m,file,m.keys[t],alt));return;
                     }
                 }finally{temp.delete();if(hnt!=null)hnt.delete();}
                 m.runOnUiThread(()->m.toast(zip?"ZIP de iconos guardado.":"Archivo .hnt guardado. Copia a Honor/Themes y revisa Temas → Yo → Mis descargas."));

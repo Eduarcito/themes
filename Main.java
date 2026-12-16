@@ -116,7 +116,7 @@ public class Main extends Activity {
     boolean creating;
     void export(boolean zip){
         new AlertDialog.Builder(this).setTitle(zip?"Exportar PNG":"Iconos para HONOR · Prueba")
-            .setMessage(zip?"El ZIP incluye un PNG por paquete instalado visible. Guárdalo en privado.":"Se guardará un .hnt con los nombres de paquete de tus apps. Mantenlo privado. Prueba guardarlo en Honor/Themes o en Descargas para copiarlo por USB. Abre Temas → Yo → Mis descargas o Personalizar → Iconos. La compatibilidad depende del teléfono.")
+            .setMessage(zip?"El ZIP incluye un PNG por paquete instalado visible. Guárdalo en privado.":"Se guardará un .hnt con los nombres de paquete de tus apps. Mantenlo privado. Para guardarlo automáticamente elige Aplicar en HONOR en la pantalla principal. Abre Temas → Yo → Mis descargas o Personalizar → Iconos. La compatibilidad depende del teléfono.")
             .setNegativeButton("Cancelar",null).setPositiveButton(zip?"Guardar ZIP":"Guardar .hnt",(d,i)->{
                 prefs.edit().putInt("export",theme).apply();
                 Intent pick=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
@@ -137,7 +137,8 @@ public class Main extends Activity {
     }
     void options(){
         new AlertDialog.Builder(this).setTitle("Opciones").setItems(new String[]{
-            "Ajustes de inicio de Android","Aplicar fondo al sistema","Cómo ordenar las apps","Licencia Lucide","Buscar actualizaciones","Avisos de actualizaciones","Exportar .hnt","Carpeta de HONOR"},(d,i)->{
+            "Ajustes de inicio de Android","Aplicar fondo al sistema","Cómo ordenar las apps","Licencia Lucide","Buscar actualizaciones","Avisos de actualizaciones","Exportar .hnt","Carpeta de HONOR","Compatibilidad con HONOR"},(d,i)->{
+            if(i==8)Honor.mode(this);
             if(i==6)export(false);
             if(i==7)Honor.choose(this);
             if(i==0)settings();
@@ -194,7 +195,9 @@ public class Main extends Activity {
         TextView heading=text("Vista previa",23,Color.WHITE);heading.setTypeface(Typeface.DEFAULT_BOLD);
         header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         TextView close=pill("Salir",false);close.setOnClickListener(v->finish());header.addView(close);
-        page.addView(header);page.addView(text("Solo iconos · Tu inicio conserva su distribución.",14,Color.WHITE));
+        page.addView(header);
+        TextView help=text("¿No aparece en Temas? Probar otro formato",14,0xff95eed4);
+        help.setOnClickListener(v->Honor.mode(this));page.addView(help);
         query=new EditText(this);query.setSingleLine();query.setHint("Buscar aplicaciones");
         query.setTextSize(16);query.setHintTextColor(0xffcbd3e5);query.setTextColor(Color.WHITE);
         query.setPadding(dp(20),0,dp(20),0);
