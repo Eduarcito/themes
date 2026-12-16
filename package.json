@@ -1,0 +1,21 @@
+{
+  "name": "themes",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node design.cjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eduarcito/themes.git"
+  },
+  "keywords": [],
+  "author": "",
+  "bugs": {
+    "url": "https://github.com/Eduarcito/themes/issues"
+  },
+  "homepage": "https://github.com/Eduarcito/themes#readme",
+  "dependencies": {
+    "lucide-static": "1.92.0",
+    "sharp": "0.35.6"
+  }
+}
