@@ -113,6 +113,7 @@ public class Main extends Activity {
         all.sort(Comparator.comparing(r->names.get(id(r)),String.CASE_INSENSITIVE_ORDER));
         filter();
     }
+    boolean creating;
     void export(boolean zip){
         new AlertDialog.Builder(this).setTitle(zip?"Exportar PNG":"Iconos para HONOR · Prueba")
             .setMessage(zip?"El ZIP incluye un PNG por paquete instalado visible. Guárdalo en privado.":"Se guardará un .hnt con los nombres de paquete de tus apps. Mantenlo privado. Prueba guardarlo en Honor/Themes o en Descargas para copiarlo por USB. Abre Temas → Yo → Mis descargas o Personalizar → Iconos. La compatibilidad depende del teléfono.")
@@ -125,14 +126,20 @@ public class Main extends Activity {
     }
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
+        if(code==Honor.PICK&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+            android.net.Uri tree=data.getData();
+            grid.post(()->Honor.selected(this,tree));return;
+        }
         if((code==40||code==41)&&result==RESULT_OK&&data!=null&&data.getData()!=null){
             android.net.Uri uri=data.getData();
-            grid.post(()->Artwork.export(this,uri,prefs.getInt("export",theme),code==41));
+            grid.post(()->Artwork.export(this,uri,prefs.getInt("export",theme),code==41,false));
         }
     }
     void options(){
         new AlertDialog.Builder(this).setTitle("Opciones").setItems(new String[]{
-            "Ajustes de inicio de Android","Aplicar fondo al sistema","Cómo ordenar las apps","Licencia Lucide","Buscar actualizaciones","Avisos de actualizaciones"},(d,i)->{
+            "Ajustes de inicio de Android","Aplicar fondo al sistema","Cómo ordenar las apps","Licencia Lucide","Buscar actualizaciones","Avisos de actualizaciones","Exportar .hnt","Carpeta de HONOR"},(d,i)->{
+            if(i==6)export(false);
+            if(i==7)Honor.choose(this);
             if(i==0)settings();
             if(i==4)Updates.foreground(this,true);
             if(i==5)startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));
@@ -180,14 +187,14 @@ public class Main extends Activity {
         homeButton=pill("Opciones",false);homeButton.setOnClickListener(v->{options();});
         actions.addView(homeButton);page.addView(actions);
         LinearLayout tools=new LinearLayout(this);
-        TextView save=pill("Exportar HONOR",true),zip=pill("PNG en ZIP",false);
-        save.setOnClickListener(v->export(false));zip.setOnClickListener(v->export(true));
+        TextView save=pill("Aplicar en HONOR",true),zip=pill("PNG en ZIP",false);
+        save.setOnClickListener(v->Honor.apply(this));zip.setOnClickListener(v->export(true));
         tools.setGravity(Gravity.CENTER);tools.setPadding(0,dp(10),0,dp(8));tools.addView(save);tools.addView(new Space(this),dp(8),1);tools.addView(zip);page.addView(tools);
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
         TextView heading=text("Vista previa",23,Color.WHITE);heading.setTypeface(Typeface.DEFAULT_BOLD);
         header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         TextView close=pill("Salir",false);close.setOnClickListener(v->finish());header.addView(close);
-        page.addView(header);page.addView(text("Toca un icono para verlo en detalle.",14,Color.WHITE));
+        page.addView(header);page.addView(text("Solo iconos · Tu inicio conserva su distribución.",14,Color.WHITE));
         query=new EditText(this);query.setSingleLine();query.setHint("Buscar aplicaciones");
         query.setTextSize(16);query.setHintTextColor(0xffcbd3e5);query.setTextColor(Color.WHITE);
         query.setPadding(dp(20),0,dp(20),0);
@@ -220,6 +227,7 @@ public class Main extends Activity {
         }
     }
 }
+
 
 
 

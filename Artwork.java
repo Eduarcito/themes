@@ -63,7 +63,9 @@ final class Artwork {
         }
         return out;
     }
-    static void export(Main m,Uri uri,int t,boolean zip){
+    static void export(Main m,Uri uri,int t,boolean zip,boolean direct){
+        if(m.creating){m.toast("Ya se están preparando los iconos.");return;}
+        m.creating=true;
         Map<String,ResolveInfo> apps=new TreeMap<>();
         for(ResolveInfo r:m.all)apps.putIfAbsent(r.activityInfo.packageName,r);
         apps.put(m.getPackageName(),null);
@@ -73,7 +75,9 @@ final class Artwork {
                 String dir=m.keys[t]+"/", title="Themes "+m.keys[t];
 
                 File temp=File.createTempFile("icons",".zip",m.getCacheDir());
+                File hnt=null;
                 try{
+                    if(direct)hnt=File.createTempFile("export",".hnt",m.getCacheDir());
                     Bitmap preview=Bitmap.createScaledBitmap(m.read(dir+"fondo.jpg",1),540,1206,true).copy(Bitmap.Config.ARGB_8888,true);
                     Canvas c=new Canvas(preview);
                     try(ZipOutputStream z=new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(temp)))){
@@ -90,7 +94,7 @@ final class Artwork {
                             byte[] buf=new byte[32768];int n;
                             while((n=in.read(buf))!=-1)dest.write(buf,0,n);
                         }
-                    }else try(ZipOutputStream z=new ZipOutputStream(new BufferedOutputStream(m.getContentResolver().openOutputStream(uri,"wt")))){
+                    }else try(ZipOutputStream z=new ZipOutputStream(new BufferedOutputStream(direct?new FileOutputStream(hnt):m.getContentResolver().openOutputStream(uri,"wt")))){
                         z.putNextEntry(new ZipEntry("description.xml"));
                         String xml="<?xml version='1.0' encoding='UTF-8'?><HwTheme><title>"+title+"</title><title-cn>"+title+"</title-cn><author>Eduarcito</author><designer>Eduarcito</designer><version>12.0."+System.currentTimeMillis()/1000+"</version><font>Default</font><font-cn>Default</font-cn></HwTheme>";
                         z.write(xml.getBytes("UTF-8"));z.closeEntry();
@@ -103,11 +107,17 @@ final class Artwork {
                         preview.compress(Bitmap.CompressFormat.JPEG,92,z);z.closeEntry();
                         z.putNextEntry(new ZipEntry("preview/icon_small.jpg"));
                         Bitmap.createScaledBitmap(preview,180,402,true).compress(Bitmap.CompressFormat.JPEG,90,z);z.closeEntry();
-                        z.putNextEntry(new ZipEntry("unlock/theme.xml"));z.write("<HWTheme />".getBytes("UTF-8"));z.closeEntry();
                     }
-                }finally{temp.delete();}
+                    if(direct){
+                        Uri file=Honor.save(m,uri,m.keys[t],hnt);
+                        m.runOnUiThread(()->Honor.open(m,file,m.keys[t]));return;
+                    }
+                }finally{temp.delete();if(hnt!=null)hnt.delete();}
                 m.runOnUiThread(()->m.toast(zip?"ZIP de iconos guardado.":"Archivo .hnt guardado. Copia a Honor/Themes y revisa Temas → Yo → Mis descargas."));
-            }catch(Exception e){m.runOnUiThread(()->m.toast("No se pudo exportar. Prueba guardarlo en Descargas."));}
+            }catch(Exception e){
+                if(direct)m.prefs.edit().remove(Honor.TREE).apply();
+                m.runOnUiThread(()->m.toast(direct?"No se pudo guardar. Pulsa Aplicar para elegir la carpeta otra vez.":"No se pudo exportar. Prueba guardarlo en Descargas."));
+            }finally{m.runOnUiThread(()->m.creating=false);}
         }).start();
     }
 }
